@@ -1,0 +1,28 @@
+# Production stack: API + PostgreSQL 16 + nginx TLS. Copy to server, set .env.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: vast
+      POSTGRES_USER: vast
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    # Enable PITR/WAL archiving to S3 (ap-south-1) for CC-064 RPO 24h.
+  api:
+    build: ..
+    environment:
+      VAST_JWT_SECRET: ${VAST_JWT_SECRET:?set in .env}
+      VAST_NOTIFY_WEBHOOK: ${VAST_NOTIFY_WEBHOOK:-}
+      VAST_EVIDENCE_BUCKET: ${VAST_EVIDENCE_BUCKET:-}
+      AWS_REGION: ap-south-1
+      VAST_WEBHOOK_SECRET: ${VAST_WEBHOOK_SECRET:-}
+    depends_on: [db]
+    expose: ["8001"]
+  nginx:
+    image: nginx:alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./nginx-tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on: [api]
+volumes: { pgdata: {} }

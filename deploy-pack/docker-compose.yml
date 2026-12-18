@@ -1,0 +1,25 @@
+services:
+  api:
+    build: ./api
+    environment:
+      VAST_JWT_SECRET: ${VAST_JWT_SECRET:?run ./deploy.sh or set in .env}
+      VAST_DB_PATH: /data/vast.db
+      VAST_EVIDENCE_DIR: /data/evidence
+      VAST_NOTIFY_WEBHOOK: ${VAST_NOTIFY_WEBHOOK:-}
+      VAST_EVIDENCE_BUCKET: ${VAST_EVIDENCE_BUCKET:-}
+      AWS_REGION: ap-south-1
+    volumes:
+      - vast-data:/data
+    restart: unless-stopped
+  web:
+    image: nginx:alpine
+    ports:
+      - "${PORT:-8080}:80"
+    volumes:
+      - ./web/index.html:/usr/share/nginx/html/index.html:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+volumes:
+  vast-data:

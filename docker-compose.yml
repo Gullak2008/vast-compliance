@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    environment:
+      VAST_JWT_SECRET: ${VAST_JWT_SECRET:?set in .env}
+      VAST_DB_PATH: /data/vast.db
+    volumes: ["vast-data:/data"]
+    ports: ["127.0.0.1:8000:8000"]  # behind TLS reverse proxy only (CC-062)
+  # Sprint 2+: postgres:16 with migrations/001_init.sql + RLS, redis for jobs
+volumes: { vast-data: {} }
